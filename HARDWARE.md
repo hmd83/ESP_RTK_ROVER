@@ -10,6 +10,7 @@ station** and onto an ESP32.
 - [Harness pinout](#harness-pinout)
 - [Wiring — XIAO ESP32-C6](#wiring--xiao-esp32-c6-primary)
 - [Wiring — ESP32 DevKitC](#wiring--esp32-devkitc-classic-spp)
+- [Bynav BY5019C (M10) variant](#bynav-by5019c-m10-variant)
 - [Power](#power)
 - [PPS (optional)](#pps-optional)
 - [Antenna](#antenna)
@@ -213,6 +214,69 @@ Build env `esp32dev_spp`. `UART2`, `PIN_GNSS_RX=16`, `PIN_GNSS_TX=17`.
 > ⚠️ **ESP32-WROVER modules:** GPIO16/17 are consumed by PSRAM. Move the receiver to e.g.
 > GPIO25/GPIO26 and rebuild with `-DPIN_GNSS_RX=25 -DPIN_GNSS_TX=26`. Plain WROOM-32
 > DevKitC boards are fine as shipped.
+
+---
+
+## Bynav BY5019C (M10) variant
+
+Some GOAT base stations ship with a **Bynav BY5019C (M10)** instead of the K803 Lite. The
+firmware supports it with build env `xiao_esp32c6_ble_bynav` (also on the
+[web flasher](https://hmd83.github.io/ESP_RTK_ROVER/install/)), or with
+`GNSS_RECEIVER GNSS_RX_BY5019C` in `src/config.h`. Pins on the ESP32 side do not change.
+
+Check the label on the shielded can to see which board you have. It reads
+`RTK Receiver · Model: BY5019C`.
+
+<p align="center">
+  <img src="media/bynav-by5019c-board.jpeg" alt="Bynav BY5019C carrier board in the GOAT dome: shielded can labelled RTK Receiver BY5019C, J1 LED header, K1 reset button, J2 data header" width="420">
+  <img src="media/bynav-by5019c-pins.jpeg" alt="Close-up of the J2 header silkscreen: PPS, NC, TX2, RX2, TX1, RX1, GND, 5V" width="260"><br>
+  <sub>Left: the BY5019C board. <b>J1</b> (3-pin, left) only carries the status LEDs
+  (<code>LED_R</code>, <code>GND</code>, <code>LED_B</code>). Leave it alone. <b>J2</b> (8-pin, right)
+  is power plus both COM ports. Right: J2 silkscreen.</sub>
+</p>
+
+**J2 pinout**, in silkscreen order. TX and RX are named from the receiver's side:
+
+| J2 pin | Signal | Step 1 (COM1, once) | Step 2 (COM2, always) |
+|---|---|---|---|
+| PPS | 1 PPS out | — | — (optional, see [PPS](#pps-optional)) |
+| NC | not connected | — | — |
+| **TX2** | COM2 out (NMEA) | — | ESP32 **RX** pin |
+| **RX2** | COM2 in (RTCM) | — | ESP32 **TX** pin |
+| **TX1** | COM1 out | ESP32 **RX** pin | — |
+| **RX1** | COM1 in | ESP32 **TX** pin | — |
+| **GND** | ground | ESP32 `GND` | ESP32 `GND` |
+| **5V** | power in | ESP32 `5V` / `VIN` | ESP32 `5V` / `VIN` |
+
+On a XIAO ESP32-C6 the ESP32 RX pin is **D7 / GPIO17** and the TX pin is **D6 / GPIO16**, the
+same as for the K803.
+
+**Wiring takes two steps:**
+
+1. **First boot: COM1.** Wire the ESP32 to the receiver's **COM1 pins (RX1 / TX1)**, with
+   receiver TX1 → ESP RX and receiver RX1 ← ESP TX. Power up once and let the init finish
+   (`[GNSS] init done` on the console). The factory COM2 does not accept commands, so this
+   step has to go through COM1. The init switches the receiver to rover, sends every NMEA log
+   to **COM2**, and sets COM2 to `AUTO` receive so it accepts RTCM.
+2. **After that: COM2, permanently.** Power down and move the two data wires to the
+   receiver's **COM2 pins (RX2 / TX2)**. NMEA now arrives at the ESP32 and RTCM from the phone
+   reaches the RTK engine. Every later boot replays the same init over COM2. That is harmless
+   and keeps the receiver in a known state. The init ends with `SAVECONFIG`, so the receiver
+   keeps this setup through a power cycle as well.
+
+| Step | Receiver port | Receiver TX → ESP RX | Receiver RX ← ESP TX |
+|---|---|---|---|
+| 1 (once) | COM1 | TX1 | RX1 |
+| 2 (always) | COM2 | TX2 | RX2 |
+
+GND and 5 V stay the same in both steps. If the console shows `(no response)` on every line
+in step 1, swap TX/RX first. In step 2, a missing NMEA stream means step 1 never finished.
+Go back to COM1 and boot once more.
+
+> Verify on **your** board before powering it: GND continuity to the ground plane, then
+> 5 V. Board revisions may differ from the photos.
+
+The command sequence is in [COMMANDS.md → Bynav BY5019C](COMMANDS.md#bynav-by5019c-m10-sequence).
 
 ---
 

@@ -16,6 +16,7 @@ RTK rover, and how to change that configuration yourself.
   - [Persistence and reset](#persistence-and-reset)
 - [Output rate recipes](#output-rate-recipes)
 - [RTCM input](#rtcm-input)
+- [Bynav BY5019C (M10) sequence](#bynav-by5019c-m10-sequence)
 - [Changing the sequence in firmware](#changing-the-sequence-in-firmware)
 - [Configuring from a PC](#configuring-from-a-pc)
 - [Recovery: when the port stops answering](#recovery-when-the-port-stops-answering)
@@ -404,6 +405,39 @@ the receiver.
 
 ---
 
+## Bynav BY5019C (M10) sequence
+
+Some GOAT base stations contain a **Bynav BY5019C (M10)** instead of the K803. Select it with
+`GNSS_RECEIVER GNSS_RX_BY5019C` (env `xiao_esp32c6_ble_bynav`). Its sequence is different
+and lives in the same file, [`src/gnss_init.cpp`](src/gnss_init.cpp):
+
+| # | Command | Why |
+|---|---|---|
+| 1 | `LOG VERSION` | Link check and build info in the boot log |
+| 2 | `UNLOGALL` | Stop all factory base-station logs on every port |
+| 3 | `FIX NONE` | Clear the stored base coordinate |
+| 4 | `RTKTYPE ROVER` | Rover mode. Also triggers an async `LORADEFAULT: SUCCESS` |
+| 5 | `INTERFACEMODE COM2 AUTO BYNAV` | COM2: RTCM in (auto-detect), Bynav out; commands still accepted |
+| 6–10 | `ASSIGNALL GPS/BDS/GLO/GAL/QZSS AUTO` | Track every constellation |
+| 11 | `NMEATALKER AUTO` | `GN…` talker for multi-constellation fixes |
+| 12 | `ECUTOFF 10` | 10° elevation mask |
+| 13–15 | `LOG COM2 GPGGA/GPRMC/GPVTG ONTIME 0.2` | Position at 5 Hz |
+| 16–18 | `LOG COM2 GPGST/GPGSA/GPGSV ONTIME 1` | Precision and satellites at 1 Hz |
+| 19 | `INTERFACEMODE COM3 NONE NONE` | Silence the radio port. Runs late, so it comes after the async `LORADEFAULT` from step 4 |
+| 20 | `SAVECONFIG` | Persist everything, so COM2 stays in rover mode across a power cycle |
+
+**Port handling differs from the K803.** All logs target **COM2** (`BYNAV_DATA_PORT`),
+whichever port the commands are typed into:
+
+- **First boot:** the ESP32 is on **COM1 (RX1/TX1)**. Factory COM2 does not accept commands,
+  so this is the only way in. Replies come back on COM1, and the NMEA starts on COM2.
+- **Every later boot:** the ESP32 is on **COM2 (RX2/TX2)**. `AUTO` receive still parses
+  commands, so the same sequence replays there. No escape hatch is needed.
+
+See [HARDWARE.md → Bynav BY5019C](HARDWARE.md#bynav-by5019c-m10-variant) for the wiring.
+
+---
+
 ## Changing the sequence in firmware
 
 All of it lives in one array in [`src/gnss_init.cpp`](src/gnss_init.cpp):
@@ -425,7 +459,7 @@ Rules:
 2. Add diagnostics before `LOG COMCONFIG`, not after.
 3. `GNSS_CMD_PORT` is a macro — use the concatenation form so one define changes every line.
 4. Watch the boot log for `REJECTED` after any change.
-5. Set `GNSS_INIT_K803 0` in `src/config.h` to skip the whole thing — for a receiver you
+5. Set `GNSS_RECEIVER GNSS_RX_NONE` in `src/config.h` to skip the whole thing — for a receiver you
    configured by hand, or a non-ComNav one (u-blox, Septentrio). The bridge still works; it
    just stops touching the receiver's configuration.
 

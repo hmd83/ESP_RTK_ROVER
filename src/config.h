@@ -32,19 +32,38 @@
 // supply, not the DevKitC 3V3 pin.
 
 // ---------------------------------------------------------------------------
-// Receiver init - ComNav K803 Lite as an RTK rover
+// Receiver init - which board is in your GOAT base station
 // ---------------------------------------------------------------------------
 // Runs once in setup(), before the bridge starts, and replaces the PC-side
-// Python setup script. Safe to repeat every boot: it first pulls the port back
-// out of RTCM auto-detect, where the receiver ignores ASCII commands.
+// setup script. GOAT base stations ship with one of two receivers:
 //
-// Set to 0 for a receiver that is already configured, or one that does not
-// speak the ComNav/NovAtel command set (u-blox, Septentrio, ...).
-#define GNSS_INIT_K803 1
+//   GNSS_RX_K803     ComNav SinoGNSS K803 Lite. Wire ESP32 to COM1. Safe to
+//                    repeat every boot: it first pulls the port back out of
+//                    RTCM auto-detect, where the receiver ignores ASCII.
+//   GNSS_RX_BY5019C  Bynav BY5019C (M10). TWO-STEP WIRING: the first boot must
+//                    be on the receiver's COM1 pins (RX1/TX1) - factory COM2 does
+//                    not take commands. The init points all NMEA at COM2 and
+//                    opens it for RTCM; after that one boot, move the ESP32 to
+//                    COM2 (RX2/TX2) for good. Re-running it there is harmless.
+//   GNSS_RX_NONE     Do not touch the receiver (already configured, or not a
+//                    ComNav/Bynav/NovAtel-style board: u-blox, Septentrio...).
+//
+// Build envs in platformio.ini may override it with -DGNSS_RECEIVER=...
+#define GNSS_RX_NONE 0
+#define GNSS_RX_K803 1
+#define GNSS_RX_BY5019C 2
 
-// The receiver port this ESP32 UART is wired to - LOG targets and the final
-// INTERFACEMODE name it. Not the PC's COM port.
+#ifndef GNSS_RECEIVER
+#define GNSS_RECEIVER GNSS_RX_K803
+#endif
+
+// K803: the receiver port this ESP32 UART is wired to - LOG targets and the
+// final INTERFACEMODE name it. Not the PC's COM port.
 #define GNSS_CMD_PORT "COM1"
+
+// BY5019C: the port the ESP32 ends up on after the first boot. LOG targets and
+// INTERFACEMODE name it, whichever port the commands are typed into.
+#define BYNAV_DATA_PORT "COM2"
 
 // Per-command settle time. The whole sequence costs roughly
 // 2 s + (commands x this), so ~14 s of boot before the bridge comes up.

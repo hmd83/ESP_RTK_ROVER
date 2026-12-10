@@ -110,6 +110,7 @@ ESP32 platform (Arduino core 3.x, required for the C6) and NimBLE. Expect a few 
 
 ```powershell
 pio run -e xiao_esp32c6_ble -t upload    # XIAO ESP32-C6, BLE
+pio run -e xiao_esp32c6_ble_bynav -t upload  # XIAO ESP32-C6, BLE, Bynav BY5019C receiver
 pio run -e esp32dev_spp     -t upload    # ESP32 DevKitC, Bluetooth Classic (repo default)
 pio run -e esp32dev_ble     -t upload    # ESP32 DevKitC, BLE
 
@@ -130,7 +131,7 @@ a decoded backtrace rather than raw addresses.
 |---|---|
 | `GNSS_BAUD` | Your receiver's COM1 is not at 115200 |
 | `LINK_DEVICE_NAME` | You run more than one rover |
-| `GNSS_INIT_K803` | Set `0` for an already-configured or non-ComNav receiver |
+| `GNSS_RECEIVER` | `GNSS_RX_K803` (default), `GNSS_RX_BY5019C` for a Bynav base station, `GNSS_RX_NONE` for an already-configured or other receiver |
 | `BLE_TX_POWER_DBM` | More BLE range, at the cost of current |
 | `SPP_PIN` | An older Android insists on a pairing PIN |
 | `DEBUG_USB` | Set `0` to silence the console |
@@ -248,7 +249,10 @@ Erase first. Every time you change transport family.
 ## Publishing your own installer page (maintainers)
 
 ESP Web Tools wants one **merged** binary plus a small JSON manifest, served over HTTPS.
-This repo publishes exactly one: the XIAO ESP32C6 BLE build. Everything lives in `install/`.
+This repo publishes two, both XIAO ESP32C6 BLE: one per receiver (K803 Lite, Bynav BY5019C).
+Everything lives in `install/`. The steps below show the K803 build. For the Bynav build,
+use env `xiao_esp32c6_ble_bynav`, binary `xiao-c6-ble-bynav.bin` and manifest
+`manifest-xiao-c6-ble-bynav.json`.
 
 ### 1. Build
 
@@ -314,7 +318,8 @@ it clears whatever partition layout the board arrived with.
 The `unsupported` and `not-allowed` slots are worth filling in — without them, Safari and
 Firefox users see a button that simply does nothing.
 
-> **Publish one board, not five.** The image is keyed to a specific chip *and* a specific
+> **Publish one board, not five.** (Two receivers on that one board is fine: same chip,
+> same pins, only the init sequence differs.) The image is keyed to a specific chip *and* a specific
 > pinout. The XIAO ESP32C6 is a single, known, unambiguous board, so a prebuilt image is
 > safe. "ESP32 DevKitC" is a category, not a board — publish source instructions for those.
 

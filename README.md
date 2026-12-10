@@ -30,6 +30,12 @@ People sell them second-hand for **40–90 €** when they change mowers.
 Inside is a **SinoGNSS K803 Lite** by ComNav: a multi-frequency GNSS board with a real RTK
 engine, a patch antenna and a machined ground plane.
 
+> **Some units ship with a Bynav BY5019C (M10) instead of the K803.** Also supported: build
+> env `xiao_esp32c6_ble_bynav`, also on the web flasher. Its wiring takes two steps. The **first boot must be on the
+> receiver's COM1 pins (RX1/TX1)**. That one-time init sends NMEA to COM2 and opens COM2 for
+> RTCM. After it, **move the ESP32 to COM2 (RX2/TX2)** and leave it there. See
+> [HARDWARE.md → Bynav BY5019C](HARDWARE.md#bynav-by5019c-m10-variant).
+
 This project wires that board to a **Seeed Studio XIAO ESP32C6** and turns the dome into a
 Bluetooth RTK rover that any mobile GIS app can talk to.
 
@@ -229,7 +235,7 @@ browser.
 | **[COMMANDS.md](COMMANDS.md)** | The ComNav K803 command set — base → rover, NMEA rates, recovery |
 | **[FLASHING.md](FLASHING.md)** | Web flashing, PlatformIO, esptool, troubleshooting |
 
-Firmware layout: `src/main.cpp` moves bytes, `src/gnss_init.cpp` configures the K803,
+Firmware layout: `src/main.cpp` moves bytes, `src/gnss_init.cpp` configures the K803 or BY5019C,
 `src/link_ble.cpp` and `src/link_spp.cpp` implement the two transports.
 
 ---

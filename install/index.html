@@ -70,14 +70,15 @@
 
   <h1>ESP_RTK_ROVER — flash from your browser</h1>
   <p class="sub">
-    ECOVACS GOAT base station + ComNav K803 Lite → centimetre-accurate Bluetooth GNSS rover.
+    ECOVACS GOAT base station (ComNav K803 Lite or Bynav BY5019C) → centimetre-accurate
+    Bluetooth GNSS rover.
     <a href="https://github.com/hmd83/ESP_RTK_ROVER">Project on GitHub</a> ·
     <a href="../web/rtk-monitor.html">Live dashboard</a>
   </p>
 
   <div class="card primary">
     <span class="tag">Recommended · 1-click</span>
-    <h2>Seeed Studio XIAO ESP32C6 — BLE</h2>
+    <h2>Seeed Studio XIAO ESP32C6 — BLE · ComNav K803 Lite</h2>
     <p style="margin:0;color:var(--ink-dim)">
       Prebuilt firmware v1.0.0. Advertises as <code>ESP32-RTK-XXXX</code> over BLE (Nordic UART),
       configures the K803 as an RTK rover on every boot. Works with SW Maps, QField, Mergin Maps
@@ -103,6 +104,38 @@
     </ol>
     <p class="btn-note" style="margin-top:14px">
       Chrome or Edge on desktop. The XIAO uses native USB — no driver needed.
+    </p>
+  </div>
+
+  <div class="card primary">
+    <span class="tag">1-click · Bynav receiver</span>
+    <h2>Seeed Studio XIAO ESP32C6 — BLE · Bynav BY5019C (M10)</h2>
+    <p style="margin:0;color:var(--ink-dim)">
+      For base stations with a <b>Bynav BY5019C</b> inside: the shielded can is labelled
+      <code>RTK Receiver · Model: BY5019C</code>. Same board and pins as above, with a different
+      receiver init.
+    </p>
+
+    <esp-web-install-button manifest="manifest-xiao-c6-ble-bynav.json">
+      <span slot="unsupported">
+        ⚠️ Your browser cannot flash. Use <b>Chrome</b> or <b>Edge</b> on desktop.
+      </span>
+      <span slot="not-allowed">
+        ⚠️ This page must be served over HTTPS to flash.
+      </span>
+    </esp-web-install-button>
+
+    <ol class="steps">
+      <li>Flash exactly as above.</li>
+      <li><b>First boot: wire to the receiver's COM1</b>: J2 <code>TX1</code> → <code>D7</code>,
+        <code>RX1</code> ← <code>D6</code>, plus <code>GND</code> and <code>5V</code>.
+        Boot once and wait for <code>[GNSS] init done</code> in the console.</li>
+      <li><b>Then move to COM2 for good</b>: <code>TX2</code> → <code>D7</code>,
+        <code>RX2</code> ← <code>D6</code>. The setup is saved on the receiver and replayed on
+        every boot.</li>
+    </ol>
+    <p class="btn-note" style="margin-top:14px">
+      Pinout photos: <a href="https://github.com/hmd83/ESP_RTK_ROVER/blob/main/HARDWARE.md#bynav-by5019c-m10-variant">HARDWARE.md → Bynav BY5019C</a>
     </p>
   </div>
 
